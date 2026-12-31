@@ -8,8 +8,9 @@
             <td>
                 {{ !empty($result->coupon_code) ? ucfirst($result->coupon_code) : 'N/A' }}
                 {!! $couponUses
-                    ? "<span style='cursor:pointer' class='couponUses text-danger' title='Coupon Uses' data-bs-toggle='tooltip' data-cid='$result->id'> ($couponUses)</span>"
-                    : " <span title='Coupon Uses' class='text-danger' data-bs-toggle='tooltip'>(0)</span>" !!}
+            ? "<span style='cursor:pointer' class='couponUses text-danger' title='Coupon Uses'
+                    data-bs-toggle='tooltip' data-cid='$result->id'> ($couponUses)</span>"
+            : " <span title='Coupon Uses' class='text-danger' data-bs-toggle='tooltip'>(0)</span>" !!}
             </td>
             <td>
                 @if ($result->discount_type == 'percentage')
@@ -50,12 +51,12 @@
 
                 <div class="d-flex align-items-center showDetailPageToggle">
                     <label class="toggle-switch">
-                        <input type="checkbox" class="showDetailPageToggleInput"
-                            {{ $result->show_on_detail ? 'checked' : '' }} data-id="{{ $result->id }}">
+                        <input type="checkbox" class="showDetailPageToggleInput" {{ $result->show_on_detail ? 'checked'
+            : '' }} data-id="{{ $result->id }}">
                         <span class="slider"></span>
                     </label>
-                    <span
-                        class="toggle-label showDetailPageToggleLabel">{{ $result->show_on_detail ? 'Yes' : 'No' }}</span>
+                    <span class="toggle-label showDetailPageToggleLabel">{{ $result->show_on_detail ? 'Yes' : 'No'
+                        }}</span>
                 </div>
             </td>
 
@@ -70,24 +71,24 @@
                     @endif
 
 
-                    <a href="{{ route('admin-coupons.create', ['coupon_id' => base64_encode($result->id)]) }}"
-                        class="btn btn-info"><i class="ri-edit-line"></i></a>
-                        <a href="{{ route('admin-coupons.couponlog', ['couponId' => $result->id]) }}"
+                    {{-- <a href="{{ route('admin-coupons.create', ['coupon_id' => base64_encode($result->id)]) }}"
+                        class="btn btn-info"><i class="ri-edit-line"></i></a> --}}
+                    <a href="{{ route('admin-coupons.couponlog', ['couponId' => $result->id]) }}"
                         class="btn btn-info"><i class="ri-edit-line">Edit Logs</i></a>
 
-                        <form method="POST" action="{{ route('admin-coupons.destroy', base64_encode($result->id)) }}" >
+                    <form method="POST" action="{{ route('admin-coupons.destroy', base64_encode($result->id)) }}">
                         @csrf
                         <input name="_method" type="hidden" value="DELETE">
                         <button type="submit" class="btn btn-danger" id="confirm-button"><i
-                                class="ri-delete-bin-5-line"></i></button>
+                            class="ri-delete-bin-5-line"></i></button>
                     </form>
 
                 </div>
             </td>
         </tr>
-    @endforeach
-@else
-    <tr class="noresults-row">
-        <td colspan="12" style="text-align: center;">No results found.</td>
-    </tr>
-@endif
+        @endforeach
+    @else
+        <tr class="noresults-row">
+            <td colspan="12" style="text-align: center;">No results found.</td>
+        </tr>
+        @endif
