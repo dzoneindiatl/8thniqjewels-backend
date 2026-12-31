@@ -61,10 +61,10 @@
         <button type="button" class="btn btn-success" id="addVariant">+ Add Variant</button>
     </div>
 
-    <div class="mb-3 text-end btn_add_new">
+    {{-- <div class="mb-3 text-end btn_add_new">
         <button type="button" class="btn btn-primary prevBtn" onclick="onclickPrevious('step1')">Preview</button>
         <button type="button" class="btn btn-primary nextBtn" onclick="submitProductStep2()">Save & Continue</button>
-    </div>
+    </div> --}}
 </div>
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -81,12 +81,12 @@ $(function () {
         $('.nextBtn').trigger('click');
     }
 
-    // Active step 2 linktab &  stepdiv 
-    $(".tab-pane").removeClass("active");
-    $("#tab2").addClass("active");
+    // // Active step 2 linktab &  stepdiv 
+    // $(".tab-pane").removeClass("active");
+    // $("#tab2").addClass("active");
 
-    $(".nav-link").removeClass("active");
-    $('#step2').addClass("active");
+    // $(".nav-link").removeClass("active");
+    // $('#step2').addClass("active");
 
 
     // **FIX 4: Initialize index based on how many variants are already on the page.**
@@ -288,52 +288,52 @@ function submitProductStep2() {
     });
 }
 
-// function onclickPrevious(value) {
-//     const $btn = $('.prevBtn');
-//     const originalHtml = $btn.html();
-//     const formData = new FormData();
-//     formData.append('product_id', $('#product_id').val());
-//     formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
-//     formData.append('step', "step1");
-//     $.ajax({
-//         url: "{{ route('admin-product-previousStep') }}",
-//         type: "POST",
-//         data: formData,
-//         contentType: false,
-//         processData: false,
-//         beforeSend: function () {
-//             $btn.prop('disabled', true).html(`
-//                 <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-//                 Processing...
-//             `);
-//         },
-//         success: res => {
-//             if (res.success) {
-//                 $('#tab2 script').remove();
-//                 $('#formTabs .nav-link').removeClass('active');
-//                 $('#formTabs .nav-link[data-tab="tab1"]').addClass('active');
-//                 $('#tab1').html("");
-//                 $('#tab2').html("").html(res.mainView);
+function onclickPrevious(value) {
+    const $btn = $('.prevBtn');
+    const originalHtml = $btn.html();
+    const formData = new FormData();
+    formData.append('product_id', $('#product_id').val());
+    formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
+    formData.append('step', "step1");
+    $.ajax({
+        url: "{{ route('admin-product-previousStep') }}",
+        type: "POST",
+        data: formData,
+        contentType: false,
+        processData: false,
+        beforeSend: function () {
+            $btn.prop('disabled', true).html(`
+                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                Processing...
+            `);
+        },
+        success: res => {
+            if (res.success) {
+                $('#tab2 script').remove();
+                $('#formTabs .nav-link').removeClass('active');
+                $('#formTabs .nav-link[data-tab="tab1"]').addClass('active');
+                $('#tab1').html("");
+                $('#tab2').html("").html(res.mainView);
                
 
-//             } else {
-//                 alert(res.message || 'Something went wrong.');
-//             }
+            } else {
+                alert(res.message || 'Something went wrong.');
+            }
 
 
-//         },
-//         error: xhr => {
-//             const msg = xhr.status === 422
-//                 ? Object.values(xhr.responseJSON.errors).map(e => e[0]).join('\n')
-//                 : 'Server error';
-//             alert(msg);
-//         },
+        },
+        error: xhr => {
+            const msg = xhr.status === 422
+                ? Object.values(xhr.responseJSON.errors).map(e => e[0]).join('\n')
+                : 'Server error';
+            alert(msg);
+        },
 
-//         complete: function () {
-//             $btn.prop('disabled', false).html(originalHtml);
-//         }
-//     });
-// }
+        complete: function () {
+            $btn.prop('disabled', false).html(originalHtml);
+        }
+    });
+}
 
 
 </script>

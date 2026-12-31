@@ -39,7 +39,7 @@ class ReferralHistoryController extends Controller
 
     public function index(Request $request)
     {
-        if (Auth::user()->user_role_id == 4) {
+        if (Auth::user()->user_role_id == 5 || Auth::user()->user_role_id == 4) {
             $getData = ReferralHistory::leftjoin('users as users_by', 'referral_histories.referral_by', 'users_by.id')
                 ->leftjoin('users as users_to', 'referral_histories.referral_to', 'users_to.id')
                 ->where('referral_histories.referral_by', Auth::user()->id)

@@ -1,18 +1,23 @@
 @foreach ($groupedCombinations as $primaryId => $combos)
     @php
-        $primaryValue = \App\Models\VariantValue::find($primaryId);
-         $mainVariantValueId = \App\Models\ProductVariantValue::where('product_id', $product_id)
-        ->where('is_main', '1')
-        ->value('variant_value_id');
+        $primaryValue = $primaryValueData[$primaryId] ?? null;
+        $images = $graphics[$primaryId . '_image'] ?? collect();
+        $videos = $graphics[$primaryId . '_video'] ?? collect();
+        $variantCombinationOutOfStock =
+            $outOfStockCombinations
+                ->filter(function ($combination) use ($primaryId) {
 
-        $images = \App\Models\ProductGraphics::where('product_id', $product_id)->where('variant_id',$primaryId)->where('graphic_type','image')->get();
-        $videos = \App\Models\ProductGraphics::where('product_id', $product_id)->where('variant_id',$primaryId)->where('graphic_type','video')->get();
-        $imagePath = config('constant.PRODUCT_IMAGE_PATH'); 
-       
-        $variantCombinationOutOfStock = \App\Models\ProductVariantCombination::where('product_id', $product_id)
-            ->whereJsonContains('combination_id',  (int) $primaryId)->where('is_out_of_stock', 1)
-            ->count();
-        
+                    $ids = json_decode(
+                        $combination->combination_id,
+                        true
+                    );
+
+                    return in_array(
+                        (int) $primaryId,
+                        array_map('intval', $ids ?? [])
+                    );
+                })
+                ->count();
     @endphp
     <div class="card mb-4 shadow-sm variant_group_row" id="variant_{{ $primaryId }}">
         <div class="card-header bg-light d-flex justify-content-between align-items-center">
@@ -290,7 +295,7 @@
 </div>
 
 
-<div style="display: none;">
+{{-- <div style="display: none;">
     @foreach ($groupedDeleted as $primaryId => $combinations)
         <table>
             <tbody id="restore_pool_{{ $primaryId }}">
@@ -340,7 +345,7 @@
             </tbody>
         </table>
     @endforeach
-</div>
+</div> --}}
 
 
 <script>
@@ -448,10 +453,10 @@ $(document).on('input change', '.v_input_price, .discount_popup, .discount_type_
     calculateSellingModifyPrice(row);
 });
 
-$(document).on('input change', '.v_input_price, .discount_popup, .discount_type_popup', function () {
-    const row = $(this).closest('tr');
-    calculateSellingModifyPrice(row);
-});
+// $(document).on('input change', '.v_input_price, .discount_popup, .discount_type_popup', function () {
+//     const row = $(this).closest('tr');
+//     calculateSellingModifyPrice(row);
+// });
 
 $(document).on('change', '.updateFrontBackIcon', function () {
     let vid = $(this).data('vid');
@@ -498,7 +503,7 @@ $(document).on('keydown', 'input[type="number"]', function (e) {
 
 <script>
     // $(document).on('click', '.delete-image', function () {
-    $(document).off('click', '.delete-image').on('click', '.delete-image', function () {  alert('t1');
+    $(document).off('click', '.delete-image').on('click', '.delete-image', function () { ;
         const imageId = $(this).data('id'); 
         const container = $(this).closest('.image-preview-container');
 

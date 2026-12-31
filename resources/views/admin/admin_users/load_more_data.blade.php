@@ -11,8 +11,8 @@ $statusPermission   = functionCheckPermission("UsersController@changeStatus");
 <tr class="list-data-row" data-total-count="{{$totalResults}}">
     <td>{{ date('d-m-Y', strtotime($result->created_at)) }}</td>
     <td><a href="{{route('admin-admin_users.show',base64_encode($result->id))}}">{{ $result->name ?? "N/A" }} </a><br>
-    @php
-        $email_subscription = \App\Models\Subscriber::where('email', $result->email)->exists();
+        @php
+            $email_subscription = \App\Models\Subscriber::where('email', $result->email)->exists();
         @endphp
 
         @if($email_subscription)
@@ -20,7 +20,7 @@ $statusPermission   = functionCheckPermission("UsersController@changeStatus");
         @else
         <span class="badge bg-danger">Not subscribed</span>
         @endif
-</td>
+    </td>
      
     <td>
     {{!empty($result->addresses[0]->city->name) ? $result->addresses[0]->city->name:"NA"}} ,{{!empty($result->addresses[0]->state) ? $result->addresses[0]->state->code:"NA"}}, {{!empty($result->addresses[0]->country->name) ? $result->addresses[0]->country->name:"NA"}}

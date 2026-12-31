@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Config;
 use App\Http\Controllers\Controller;
+use App\Models\AffiliatePercentage;
 use App\Models\User;
 use App\Models\Plan;
 use App\Models\PlanDetail;
@@ -88,7 +89,7 @@ class PartnerController extends Controller
         }
 
         $DB->where("users.is_deleted", 0);
-        $DB->where("users.user_role_id", config('constant.ROLE_ID.PARTNER_ROLE_ID'));
+        $DB->where("users.user_role_id", config('constant.ROLE_ID.VENDOR_ROLE_ID'));
 
         $results = $DB->orderBy($sortBy, $order)->offset($offset)->limit($limit)->get();
         $totalResults = $DB->count();
@@ -112,7 +113,8 @@ class PartnerController extends Controller
     public function create(Request $request)
     {
         $plans = Plan::select('id', 'name')->get();
-        return View("admin.$this->model.add",compact('plans'));
+        $percent = AffiliatePercentage::where('created_by',auth()->user()->id)->get(); 
+        return View("admin.$this->model.add",compact('plans','percent'));
     }
 
     public function edit(Request $request, $enuserid = null)
@@ -189,16 +191,14 @@ class PartnerController extends Controller
                 }
 
                 $obj                                = new User;
-                $obj->user_role_id                  = config('constant.ROLE_ID.PARTNER_ROLE_ID');
+                $obj->user_role_id                  = config('constant.ROLE_ID.VENDOR_ROLE_ID');
                 $obj->slug                          = !empty($slug) ? $slug : "";
                 $obj->name                          = $request->input('name');
                 $obj->email                         = $request->input('email');
                 $obj->phone_number                  = $request->input('phone_number');
                 $obj->gender                        = $request->input('gender');
                 $obj->password                             =  Hash::make($request->input('password'));
-                // if(!empty($request->password)){
-                //     $obj->password                      = Hash::make($request->password);
-                // }
+             
                 if ($request->hasFile('image')) {
                     $extension = $request->file('image')->getClientOriginalExtension();
                     $originalName = $request->file('image')->getClientOriginalName();
@@ -504,4 +504,104 @@ class PartnerController extends Controller
         return response()->json(['htmlData' => $htmlData, 'payout_period' => $payout_period]);
     }
 
+
+    public function setPercentage()
+    {
+        $lists = AffiliatePercentage::get(); 
+        return view("admin.$this->model.percentage_list",compact('lists')); 
+    }
+
+    public function createPartnersPercentage()
+    {
+        return view("admin.$this->model.percentage-create"); 
+    }
+
+    public function storePartnersPercentage(Request $request)
+    {
+        $validator = Validator::make(
+            $request->all(),
+            array(
+                'percentage'=>'required',
+                'min_price' =>['required','numeric'],
+                'max_price' =>['required','numeric'],
+                'status' => 'required'
+            ),
+            array(
+                "percentage.required" => trans("The Percentage field is required."),
+                "min_price.required" => trans(" The Minimum Price is required"),  
+                "min_price.numeric" => trans("The Minimum Price should be numeric."),
+                "max_price.required" => trans(" The Maximum Price is required"),  
+                "max_price.numeric" => trans("The Minimum Price should be numeric."),
+                "status.required" => trans("The Status field is required."),
+            )
+        );
+        if ($validator->fails()) {
+            return Redirect::back()->withErrors($validator)->withInput();
+        }
+
+        $percent = new AffiliatePercentage; 
+        $percent->created_by = auth()->user()->id; 
+        $percent->percentage = $request->percentage; 
+        $percent->min_price = $request->min_price; 
+        $percent->max_price = $request->max_price; 
+        $percent->status = $request->status; 
+        $percent->save(); 
+
+        if($percent){
+               Session()->flash('success', trans("New Percentage is Created"));
+                return Redirect()->route("admin-".$this->model . '.percentage');
+        }
+
+    }
+
+    public function editPartnersPercentage($id){
+
+        $percent = AffiliatePercentage::where('id',$id)->first(); 
+
+        return view("admin.$this->model.percentage_edit",compact('percent')); 
+    }
+
+    public function updatePartnersPercentage(Request $request)
+    {
+        $validator = Validator::make(
+            $request->all(),
+            array(
+                'percentage'=>'required',
+                'min_price' =>['required','numeric'],
+                'max_price' =>['required','numeric'],
+                'status' => 'required'
+            ),
+            array(
+                "percentage.required" => trans("The Percentage field is required."),
+                "min_price.required" => trans(" The Minimum Price is required"),  
+                "min_price.numeric" => trans("The Minimum Price should be numeric."),
+                "max_price.required" => trans(" The Maximum Price is required"),  
+                "max_price.numeric" => trans("The Minimum Price should be numeric."),
+                "status.required" => trans("The Status field is required."),
+            )
+        );
+        if ($validator->fails()) {
+            return Redirect::back()->withErrors($validator)->withInput();
+        }
+
+        $update = AffiliatePercentage::where('id',$request->percent_id)->where('created_by',auth()->user()->id)->update([
+            'percentage'=>$request->percentage,
+            'min_price'=>$request->min_price,
+            'max_price'=>$request->max_price,
+            'status'=>$request->status
+        ]); 
+        if($update){
+            Session()->flash('success', trans("Affiliate Percentage Updated"));
+            return Redirect()->route("admin-".$this->model . '.percentage');
+        }
+    }
+
+    public function deletePartnersPercentage($id){
+
+        $delete = AffiliatePercentage::where('id',$id)->where('created_by',auth()->user()->id)->delete(); 
+        if($delete){
+            Session()->flash('success', trans("Affiliate Percentage Deleted Successfully"));
+            return Redirect()->route("admin-".$this->model . '.percentage');
+        }
+    }
 }

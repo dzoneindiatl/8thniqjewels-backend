@@ -25,6 +25,11 @@
             <form action="{{ route('admin-admin_users.save') }}" method="post" enctype="multipart/form-data"
                 id="createUserForm">
                 @csrf
+            
+                @if(auth()->user()->user_role_id == 5)
+                    <input type="hidden" name="provider_id" value="{{ auth()->user()->id }}">
+                @endif     
+                
                 <div class="card custom-card">
                     <div class="card-header">
                         <div class="card-title">
@@ -138,29 +143,80 @@
                                                         </div>
                                                     @endif
                                                 </div>
-                                                <div class="col-xl-6">
-                                                    <label for="roles" class="form-label">
-                                                        <span class="text-danger">*</span> Role
-                                                    </label>
-                                                    <select name="roles" id="roles"
-                                                        class="form-control @error('roles') is-invalid @enderror">
-                                                        <option value="" disabled
-                                                            {{ old('roles', $userDetails->roles ?? '') == '' ? 'selected' : '' }}>
-                                                            Select Role
-                                                        </option>
-                                                        @foreach ($roles as $key => $role)
-                                                            <option value="{{ $key }}"
-                                                                {{ old('roles', $userDetails->roles ?? '') == $key ? 'selected' : '' }}>
-                                                                {{ $role }}
+                                                @if(auth()->user()->user_role_id != 5)
+                                                    <div class="col-xl-6">
+                                                        <label for="roles" class="form-label">
+                                                            <span class="text-danger">*</span> Role
+                                                        </label>
+                                                        <select name="roles" id="roles"
+                                                            class="form-control @error('roles') is-invalid @enderror">
+                                                            <option value="" disabled
+                                                                {{ old('roles', $userDetails->roles ?? '') == '' ? 'selected' : '' }}>
+                                                                Select Role
                                                             </option>
-                                                        @endforeach
-                                                    </select>
+                                                            @foreach ($roles as $key => $role)
+                                                                <option value="{{ $key }}"
+                                                                    {{ old('roles', $userDetails->roles ?? '') == $key ? 'selected' : '' }}>
+                                                                    {{ $role }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
 
-                                                    @error('roles')
-                                                        <div class="invalid-feedback">{{ $message }}</div>
-                                                    @enderror
-                                                </div>
+                                                        @error('roles')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div> 
+                                                @else                
+                                                    <div class="col-xl-6">
+                                                        <label for="roles" class="form-label">
+                                                            <span class="text-danger">*</span> Role
+                                                        </label>
+                                                        <select name="roles" id="roles"
+                                                            class="form-control @error('roles') is-invalid @enderror">
+                                                            <option value="" disabled
+                                                                {{ old('roles', $userDetails->roles ?? '') == '' ? 'selected' : '' }}>
+                                                                Select Role
+                                                            </option>
+                                                            @foreach ($roles as $key => $role)
+                                                            @if($role == "Customer")
+                                                                <option value="{{ $key }}"
+                                                                    {{ old('roles', $userDetails->roles ?? '') == $key ? 'selected' : '' }}>
+                                                                    {{ $role }}
+                                                                </option>
+                                                            @endif     
+                                                            @endforeach
+                                                        </select>
 
+                                                        @error('roles')
+                                                            <div class="invalid-feedback">{{ $message }}</div>
+                                                        @enderror
+                                                    </div> 
+                                                @endif 
+                                                
+                                                @if(auth()->user()->user_role_id == 1)
+                                                    <div class="col-xl-6 mt-3">
+                                                        <label for="Percentage">Select Percentage</label>
+                                                            <select name="affialiate_percentage_id" class="form-control" id="">
+                                                                <option value="">Select Percent</option>
+                                                                @foreach($percent as $per)
+                                                                    <option value="{{ $per->id }}">{{ $per->percentage }}%  {{ $per->min_price }}-{{ $per->max_price  }}</option>
+                                                                @endforeach 
+                                                            </select>
+                                                    </div>
+                                                @endif 
+
+                                                @if(auth()->user()->user_role_id == 5)
+                                                    <div class="col-xl-6">
+                                                        <label for="Percentage" class="form-label"><span class="text-danger">*
+                                                        </span>Set Percent</label>
+                                                        <select name="referal_max_percentage" class="form-control" id="">
+                                                            <option value="">Select Percent </option>
+                                                            @for($i = 1; $i<= auth()->user()->referal_max_percentage; $i++)
+                                                                <option value="{{ $i }}">{{ $i }}%</option>
+                                                            @endfor        
+                                                        </select>    
+                                                    </div>
+                                                @endif 
                                                 <div class="col-xl-6">
                                                     <label for="password" class="form-label"><span class="text-danger">*
                                                         </span>Password</label>

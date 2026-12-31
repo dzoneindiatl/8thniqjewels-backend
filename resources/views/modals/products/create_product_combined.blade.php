@@ -5,7 +5,6 @@
                 <input type="hidden" id="product_id" value="{{ $product->id }}">
             @endif
 
-            {{-- Product Type --}}
             <div class="mb-3">
                 <label class="form-label">Product Type <span class="text-danger">*</span></label>
                 <select class="form-control select2 @error('product_type') is-invalid @enderror product_type_selectbox"
@@ -18,44 +17,48 @@
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
-
-            {{-- Main Category --}}
-            <div class="mb-3">
                 @php
-                //prx($categories->toArray());
-                $grouped = $categories->groupBy('category_type_id');
-                $cats = $grouped?->toArray();
-                $categories = !empty($cats[2])?$cats[2]:[];
-                $collections = !empty($cats[1])?$cats[1]:[];
+                    $grouped = $categories->groupBy('category_type_id');
+                    $cats = $grouped?->toArray();
+                    $categories = !empty($cats[2])?$cats[2]:[];
+                    $collections = !empty($cats[1])?$cats[1]:[];
                 @endphp
-                <label class="form-label">Collection / Category <span class="text-danger">*</span></label>
+            <div class="mb-3">
+                <label class="form-label">Collections<span class="text-danger">*</span></label>
+                <select name="product_collection_ids" id="product_collection_ids"
+                        class="form-control select2">
+                    <option value="">Select Collection</option>
+                     @foreach ($collections as $collection)
+                            <option value="{{ $collection['id'] }}"
+                                {{ old('main_category_id', $product->main_category_id ?? '') == $collection['id'] ? 'selected' : '' }}>
+                                {{ $collection['name'] }}
+                            </option>
+                        @endforeach
+                </select>
+            </div>
+            
+            <div class="mb-3">
+            
+                <label class="form-label">Category <span class="text-danger">*</span></label>
                 <select class="form-control select2 @error('main_category_id') is-invalid @enderror"
                         name="main_category_id" id="prdct_category_id"
                         onchange="loadSubCategories()" required>
                     <option value="">Select Category</option>
-                    <optgroup label="Category">
                         @foreach ($categories as $category)
                             <option value="{{ $category['id'] }}"
                                 {{ old('main_category_id', $product->main_category_id ?? '') == $category['id'] ? 'selected' : '' }}>
                                 {{ $category['name'] }}
                             </option>
                         @endforeach
-                    </optgroup>
-                    <optgroup label="Collection">
-                        @foreach ($collections as $collection)
-                            <option value="{{ $collection['id'] }}"
-                                {{ old('main_category_id', $product->main_category_id ?? '') == $collection['id'] ? 'selected' : '' }}>
-                                {{ $collection['name'] }}
-                            </option>
-                        @endforeach
-                    </optgroup>
                 </select>
                 @error('main_category_id')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
+            
+            
 
-            {{-- Subcategory --}}
+
             <div class="mb-3 subCategorieHide d-none">
                 <label class="form-label">SubCategory <span class="text-danger">*</span></label>
                 <select name="main_sub_category_id" id="prdct_sub_category_id"
@@ -64,7 +67,6 @@
                 </select>
             </div>
 
-            {{-- Child Category --}}
             <div class="mb-3 childCategoryHide d-none">
                 <label class="form-label">Child Category <span class="text-danger">*</span></label>
                 <select name="main_child_cate_id" id="prdct_child_category_id"
@@ -72,6 +74,8 @@
                     <option value="">Select Child Category</option>
                 </select>
             </div>
+            
+            <div id="variantContainer"></div>
 
             <div class="mb-3 text-end">
                 <button type="button" class="btn btn-primary nextBtn" id="nextBtn" onclick="submitProduct()">
@@ -82,7 +86,6 @@
     </div>
 </div>
 
-{{-- Select2 CSS --}}
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <style>
     .select2-container {
@@ -94,18 +97,16 @@
 </style>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-{{-- Select2 JS --}}
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
-{{-- Safe JS block --}}
 <script>
 (function () {
     // Active step 1 linktab &  stepdiv 
-    $(".tab-pane").removeClass("active");
-    $("#tab1").addClass("active");
+    //$(".tab-pane").removeClass("active");
+    //$("#tab1").addClass("active");
 
-    $(".nav-link").removeClass("active");
-    $('#step1').addClass("active");
+    //$(".nav-link").removeClass("active");
+    //$('#step1').addClass("active");
 
     // Guard against redeclaration
     window.selectorsData = window.selectorsData || {
@@ -179,17 +180,12 @@
     window.loadSubCategories = function() {
         const catId = $(selectorsData.main).val();
 
-
-        ajaxCall("{{ route('admin-product-ajax-getrelatedsubcategories') }}", { category_ids: catId }, res => {
-           
+        ajaxCall("{{ route('admin-product-ajax-getrelatedsubcategories') }}", { category_ids: catId }, res => {           
             if (res.success && res.subcategories.length) {
-               
                 populateSelect(selectorsData.sub, res.subcategories, "Subcategory", preselected.sub);
                 $('.subCategorieHide').removeClass('d-none');
-
                 populateSelect(selectorsData.child, [], "Child Category");
                 $('.childCategoryHide').addClass('d-none');
-
                 if (preselected.sub) {
                     loadChildCategories(); // load child if sub is preselected
                 }
@@ -203,40 +199,88 @@
 
     window.loadChildCategories = function() {
         const subCatId = $(selectorsData.sub).val();
-
         ajaxCall("{{ route('admin-product-ajax-getchildcategory') }}", { subctgids: subCatId }, res => {
             console.log((res.childcat));
             if (res.success && res.childcat.length) {
                 populateSelect(selectorsData.child, res.childcat, "Child Category", preselected.child);
                 $('.childCategoryHide').removeClass('d-none');
+                if (preselected.child) {
+                    getVariantData();
+                }
             } else {
                 $('.childCategoryHide').addClass('d-none');
                 populateSelect(selectorsData.child, [], "Child Category");
+                getVariantData();
             }
         });
     }
 
-    window.submitProduct = function() {
-        const $btn = $('.nextBtn');
-        const originalHtml = $btn.html();
-
+    window.getVariantData = function() {
+        var subchildCategory = $('#prdct_child_category_id').val();
+        var productType = $('#product_type').val(); 
+        const $btn = $('.nextBtn'); 
+        const originalHtml = $btn.html(); 
         const formData = {
-            _token: '{{ csrf_token() }}',
+             _token: '{{ csrf_token() }}',
             product_type: $('#product_type').val(),
             main_category_id: $('#prdct_category_id').val(),
             main_sub_category_id: $('#prdct_sub_category_id').val(),
-            main_child_cate_id: $('#prdct_child_category_id').val(),
-        };
-
+            main_child_cate_id : subchildCategory
+        }; 
         const productId = $('#product_id').val();
         if (productId) {
             formData.product_id = productId;
         }
 
+        if(productType == 2){
+            $.ajax({
+                url:'{{ route("admin-product-get-variant-record") }}', 
+                method:"POST", 
+                dataType:'json',
+                data:formData, 
+                success:function(response){
+                    console.log(response); 
+                    if(response.success){
+                         $('#variantContainer').html(response.html); 
+                    }
+                },
+                error:function(err){
+                    console.log(err); 
+                }
+            }); 
+        }
+    }
+
+    window.submitProduct = function() {
+        const $btn = $('.nextBtn');
+        const originalHtml = $btn.html(); 
+        const formData = new FormData();
+
+        formData.append('_token', '{{ csrf_token() }}');
+        formData.append('product_type', $('#product_type').val());
+        formData.append('main_category_id', $('#prdct_category_id').val());
+        formData.append('main_sub_category_id', $('#prdct_sub_category_id').val());
+        formData.append('main_child_cate_id', $('#prdct_child_category_id').val());
+        var variantSelected = false;
+        $('.variant-card').each((i, el) => {
+            const variantId = $(el).find('.variantSelect').val();
+            const values = $(el).find('.variantValuesSelect').val() || [];
+            if (variantId) {  
+                variantSelected = true;          
+                formData.append(`variant[${i}]`, variantId);
+                values.forEach(v => formData.append(`variant_values[${i}][]`, v));
+            }
+        });
+        const productId = $('#product_id').val();
+        if (productId) {
+            formData.append('product_id',productId); 
+        }
         $.ajax({
             url: '{{ route("admin-product-save.step1") }}',
             method: 'POST',
             data: formData,
+            processData: false,
+            contentType: false,
 
             // 🔽 BEFORE AJAX SEND
             beforeSend: function () {
@@ -247,39 +291,12 @@
             },
 
             // 🔽 ON SUCCESS
-            success: function (res) {
-                $btn.prop('disabled', false).html(originalHtml);
-                if (res.success==true && res.step==2) { 
-                    $('.nav-link').removeClass('active');
-                    $("#step2").addClass("active");
-
-                    $('.tab-pane').removeClass('active');
-                    $('#tab2').addClass('active');
-
+            success: function (res) { 
+                console.log(res); 
+                if (res.success) {
                     $('#tab2').html(res.varient);
-                } else if (res.success==true && res.step==3) { 
-                    $('.nav-link').removeClass('active');
-                    $("#step3").addClass("active");
-
-                    $('.tab-pane').removeClass('active');
-                    $('#tab3').addClass('active');
-
-                    $('#tab3').html(res.mainView);
-                } else if (res.success==true && res.step==4) {  
-                    $('.nav-link').removeClass('active');
-                    $("#step4").addClass("active");
-
-                    $('.tab-pane').removeClass('active');
-                    $('#tab4').addClass('active');
-
-                    $('#tab4').html(res.seoView);
-                } else {  
-                    $('.nav-link').removeClass('active');
-                    $('.tab-pane').removeClass('active');
-
-                    $("#step1").addClass("active");
-                    $("#tab1").addClass("active");
-                    alert(res.message);
+                } else {
+                    alert(res.message || "Something went wrong");
                 }
             },
 
@@ -296,10 +313,7 @@
             }
         });
        // $btn.prop('disabled', false).html(originalHtml);
-
     }
-
-    
 
     $(document).ready(() => {
         initSelect2(true);
@@ -315,14 +329,15 @@
             $(this).removeClass('is-invalid');
         });
 
-       $('.modal').on('shown.bs.modal', function () {
-        setTimeout(() => {
-            initSelect2(true);
-            if ($(selectorsData.main).val()) {
-                loadSubCategories(); // Also run on modal open
-            }
-        }, 100);
-    });
+       $('.modal').on('shown.bs.modal', function () 
+       {
+            setTimeout(() => {
+                initSelect2(true);
+                if ($(selectorsData.main).val()) {
+                    loadSubCategories(); // Also run on modal open
+                }
+            }, 100);
+        });
     });
 })();
 </script>

@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use App\Models\UserLoginHistory;
 use App\Models\AffliatePaymentHistory;
+use App\Models\AffiliatePercentage; 
 
 class UsersController extends Controller
 {
@@ -64,7 +65,7 @@ class UsersController extends Controller
         $sortBy = $request->input('sortBy') ? $request->input('sortBy') : 'users.created_at';
         $order = $request->input('order') ? $request->input('order') : 'desc';
         $offset = !empty($request->input('offset')) ? $request->input('offset') : 0;
-        $limit =  !empty($request->input('limit')) ? $request->input('limit') : Config("Reading.records_per_page");
+        $limit =  !empty($request->input('limit')) ? $request->input('limit') : 20;
 
         if ($request->all()) {
             $searchData            =    $request->all();
@@ -113,9 +114,15 @@ class UsersController extends Controller
                 }
             }
         }
-
+        if(auth()->user()->user_role_id == 5){
+            $DB->where('provider_id',auth()->user()->id);
+            $DB->where('user_role_id', '!=', 3);
+            $DB->where('user_role_id','!=',1);
+        }
+        if(auth()->user()->user_role_id == 1){
+            $DB->where('user_role_id','!=',1);
+        }
         $DB->where("users.is_deleted", 0);
-        $DB->where('user_role_id', '!=', 3);
         $results = $DB->orderBy($sortBy, $order)->offset($offset)->limit($limit)->get();
 		$totalResults = $DB->count();
         $roles = Role::all()->pluck('name', 'id');
@@ -273,7 +280,7 @@ class UsersController extends Controller
         }
 
         $DB->where("users.is_deleted", 0);
-        $DB->where("users.user_role_id", 5 );
+        $DB->where("users.user_role_id", 5);
         $results = $DB->orderBy($sortBy, $order)->offset($offset)->limit($limit)->get();
 		$totalResults = $DB->count();
         $roles = Role::all()->pluck('name', 'id');
@@ -298,7 +305,8 @@ class UsersController extends Controller
     public function create(Request $request)
     {
         $roles = Role::where('status', true)->pluck('name', 'id')->all();
-        return View("admin.$this->model.add", compact('roles'));
+        $percent = AffiliatePercentage::where('created_by',auth()->user()->id)->get(); 
+        return View("admin.$this->model.add", compact('roles','percent'));
     }
 
     public function edit(Request $request, $enuserid = null)
@@ -310,8 +318,7 @@ class UsersController extends Controller
             $userDetails = User::where('users.id', $user_id)->first();
             // if(!empty($userDetails->image)){
             //     $userDetails->image = Config('constant.USER_IMAGE_URL').$userDetails->image;
-            // }
-            
+            // }    
             //$roles = Role::where('status', true)->pluck('name', 'id')->all();
             $roles = Role::pluck('name', 'id')->all();
             return View("admin.$this->model.edit", compact('userDetails', 'roles'));
@@ -320,7 +327,6 @@ class UsersController extends Controller
     public function save(Request $request)
     {
         $formData = $request->all();
-
         if (!empty($formData)) {
             $validator = Validator::make(
                 $request->all(),
@@ -359,18 +365,16 @@ class UsersController extends Controller
                 $originalString = ucwords($request->name);
                 $lowercaseString = Str::lower($originalString);
                 $baseSlug = Str::slug($lowercaseString, '-');
-
-                // Check if the base slug already exists
                 $alreadyAddedName = User::where('slug', $baseSlug)->first();
 
+                $providerId = (isset($request->provider_id) && !empty($request->provider_id)) ? $request->provider_id : null ;
+                $referalMaxpercent = (isset($request->referal_max_percentage) && !empty($request->referal_max_percentage)) ? $request->referal_max_percentage : null;  
+               
                 if (!is_null($alreadyAddedName)) {
-                    // If the base slug exists and the name is being changed, add a suffix
                     $suffix = 1;
-
                     while (User::where('slug', $baseSlug . '-' . $suffix)->exists()) {
                         $suffix++;
                     }
-
                     $slug = $baseSlug . '-' . $suffix;
                 } else {
                     $slug = $baseSlug;
@@ -390,29 +394,31 @@ class UsersController extends Controller
                 $obj->name                          = $request->input('name');
                 $obj->email                         = $request->input('email');
                 $obj->phone_number                  = $request->input('phone_number');
-                $obj->wallet_avl_balance            = $request->input('wallet_avl_balance');
                 $obj->date_of_birth =   !empty($request->input('date_of_birth')) ? date('Y-m-d', strtotime($request->input('date_of_birth'))) : NULL;
                 $obj->gender = $request->input('gender');
                 $obj->password =  Hash::make($request->input('password'));
                 $obj->image =  $imageName ?? '';
-
+                $obj->provider_id = $providerId; 
+                $obj->referal_max_percentage = $referalMaxpercent; 
                 $obj->is_verified = 1;
                 $obj->is_active = 1;
                 $obj->is_approved = 1;
-
+                $obj->email_verified_at = now(); 
                 $obj->save();
                 $lastId = $obj->id;
-                // $obj->syncRoles($request->roles);
                 if (!empty($lastId)) {
                     $role = Role::find($request->roles);
                     if ($role) {
                         $obj->assignRole($role->name);
                     }
-                    $randomLetters = strtoupper(Str::random(3));
-
-                    $referralCode = $slug . $randomLetters . $lastId;
-
-                    // Save the referral code to the user or do whatever is needed
+                     
+                    if($obj->user_role_id == 5){
+                        $referralCode = auth()->user()->user_referral_code.'@'.$referalMaxpercent;
+                    } 
+                    else{
+                        $randomLetters = strtoupper(Str::random(3));
+                        $referralCode = $slug . $randomLetters . $lastId;
+                    }
                     User::where('id', $lastId)->update(["referral_code" => $referralCode]);
 
                     // if (!empty($request->input('email'))) {
@@ -493,7 +499,9 @@ class UsersController extends Controller
 
                     // Check if the base slug already exists
                     $alreadyAddedName = User::where('slug', $baseSlug)->first();
-
+                    $providerId = (isset($request->provider_id) && !empty($request->provider_id)) ? $request->provider_id : null ;
+                    $referalMaxpercent = (isset($request->referal_max_percentage) && !empty($request->referal_max_percentage)) ? $request->referal_max_percentage : null;  
+               
                     if (!is_null($alreadyAddedName)) {
                         // If the base slug exists and the name is being changed, add a suffix
                         if ($alreadyAddedName->name !== $originalString) {
@@ -523,7 +531,8 @@ class UsersController extends Controller
                     $obj->gender = $request->input('gender');
                     $obj->wallet_active                 = @$request->input('wallet_active');
                     $obj->user_role_id                  = $request->input('roles');
-                    $obj->referal_max_percentage                  = @$request->input('referal_max_percentage');
+                    $obj->provider_id = $providerId; 
+                    $obj->referal_max_percentage = $referalMaxpercent;
 
 
                     // if ($request->hasFile('image')) {
@@ -882,50 +891,55 @@ class UsersController extends Controller
 
     public function saveAffiliatePayment(Request $request)
     {
-        $validator = Validator::make($request->all(),
-        [
-            'affiliate_id' => 'required|numeric',
-            'payable_amount' => 'required|numeric',
-            'paid_amount' => 'required|numeric',
-            'description' => 'nullable|string',
-            'transaction_id' => 'required|string|max:255',
-            'payment_type' => 'required',
-        ]);
+        try 
+        {
+           $validator = Validator::make($request->all(),
+            [
+                'affiliate_id' => 'required|numeric',
+                'payable_amount' => 'required|numeric',
+                'paid_amount' => 'required|numeric',
+                'description' => 'nullable|string',
+                'transaction_id' => 'required|string|max:255',
+                'payment_type' => 'required',
+            ]);
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();           
-        }
+            if ($validator->fails()) {
+                return redirect()->back()->withErrors($validator)->withInput();           
+            }
 
-        $outstanding_amount	 = ($request->payable_amount - $request->paid_amount);
-        if( $outstanding_amount < 0){
-            return redirect()->back()->with(['error' => 'You cant pay more than payable amount']);
-        }
+            $outstanding_amount	 = ($request->payable_amount - $request->paid_amount);
+            if( $outstanding_amount < 0){
+                return redirect()->back()->with(['error' => 'You cant pay more than payable amount']);
+            }
 
-        $image = $request->file('image');
-        if (isset($image)) {
-            $imageName = time() . '.' . $image->getClientOriginalExtension();
-            //$image->move(public_path('uploads/users'), $imageName); // save in public/uploads
-            $image->move(Config('constant.USER_IMAGE_ROOT_PATH'), $imageName);
-        }
+            $image = $request->file('image');
+            if (isset($image)) {
+                $imageName = time() . '.' . $image->getClientOriginalExtension();
+                //$image->move(public_path('uploads/users'), $imageName); // save in public/uploads
+                $image->move(Config('constant.USER_IMAGE_ROOT_PATH'), $imageName);
+            }
 
-        $AffliatePaymentHistory = new AffliatePaymentHistory;
-        $AffliatePaymentHistory->affiliate_id = $request->affiliate_id ?? '';
-        $AffliatePaymentHistory->payable_amount    = $request->payable_amount     ?? '';
-        $AffliatePaymentHistory->paid_amount    = $request->paid_amount     ?? '';
-        $AffliatePaymentHistory->outstanding_amount    = $outstanding_amount     ?? '';
-        $AffliatePaymentHistory->description    = $request->description     ?? '';
-        $AffliatePaymentHistory->transaction_id    = $request->transaction_id     ?? '';
-        $AffliatePaymentHistory->payment_type    = $request->payment_type     ?? '';
-        $AffliatePaymentHistory->file    = $imageName     ?? '';
-        
-        // dd($AffliatePaymentHistory);
-        if ($AffliatePaymentHistory->save()) {
-            User::where('id', $request->affiliate_id)->update(['referal_payable_amount' => $outstanding_amount]);
+            $AffliatePaymentHistory = new AffliatePaymentHistory;
+            $AffliatePaymentHistory->affiliate_id = $request->affiliate_id ?? '';
+            $AffliatePaymentHistory->payable_amount    = $request->payable_amount     ?? '';
+            $AffliatePaymentHistory->paid_amount    = $request->paid_amount     ?? '';
+            $AffliatePaymentHistory->outstanding_amount    = $outstanding_amount     ?? '';
+            $AffliatePaymentHistory->description    = $request->description     ?? '';
+            $AffliatePaymentHistory->transaction_id    = $request->transaction_id     ?? '';
+            $AffliatePaymentHistory->payment_type    = $request->payment_type     ?? '';
+            $AffliatePaymentHistory->file    = $imageName     ?? '';
+            
+            // dd($AffliatePaymentHistory);
+            if ($AffliatePaymentHistory->save()) {
+                User::where('id', $request->affiliate_id)->update(['referal_payable_amount' => $outstanding_amount]);
 
-           return redirect()->back()->with(['success' => 'Payment has been added our dataabse successfully' ]);
-        } else {
+            return redirect()->back()->with(['success' => 'Payment has been added our dataabse successfully' ]);
+            } 
+        } catch (Exception $e) {
+            Log::error($e);
             return redirect()->back()->with(['error' => 'Something went wrong: ' . $e->getMessage()]);
         }
+        
     }
     
 

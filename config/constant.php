@@ -8,7 +8,9 @@ $FRONT_WEBSITE_URL = env('WEBSITE_URL');
 //$BASE_PATH = 'C:/xampp/htdocs/jaipurjewellery/public';
 
 $BASE_PATH =  '/home/thniqjewells/public_html/public/';
-
+if(!empty($_SERVER['SERVER_NAME']) && ($_SERVER['SERVER_NAME'] == 'localhost' || $_SERVER['SERVER_NAME'] == '127.0.0.1')){
+	$BASE_PATH =  'C:/xampp/htdocs/8thniqjewels-frontend/public/';
+}
 
 
 return [

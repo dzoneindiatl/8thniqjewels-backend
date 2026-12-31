@@ -145,6 +145,7 @@ Route::prefix('')->name('admin-')->group(function () {
 
             Route::post('store/step1', [MainProductController::class, 'saveStep1'])->name('save.step1');
             Route::post('previous/step',[MainProductController::class, 'previousStep'])->name('previousStep');
+            Route::post('get-variant-record',[MainProductController::class,'getProductCategoryVariant'])->name('get-variant-record'); 
             Route::post('store/step2', [MainProductController::class, 'saveStep2'])->name('save.step2');
             Route::post('store/step3', [MainProductController::class, 'saveStep3'])->name('save.step3');
             Route::post('store/step4', [MainProductController::class, 'saveStep4'])->name('save.step4');
@@ -724,7 +725,15 @@ Route::prefix('')->name('admin-')->group(function () {
         Route::match(['get', 'post'], 'partners/changed-password/{enuserid?}', [App\Http\Controllers\Admin\PartnerController::class, 'changedPassword'])->name('partners.changedPassword');
         Route::get('partners/fetch-plan-details/{planId}', [App\Http\Controllers\Admin\PartnerController::class, 'fetchPlanDetails'])->name('partners.fetchPlanDetails');
         /* partners routes */
-
+     
+        /* Partners Percentage  Routes start*/ 
+        Route::get('/partners/set-percentage',[App\Http\Controllers\Admin\PartnerController::class,'setPercentage'])->name('partners.percentage'); 
+        Route::get('/partners/percentage/create',[App\Http\Controllers\Admin\PartnerController::class,'createPartnersPercentage'])->name('partners.percentage-create'); 
+        Route::post('/partners/percentage/store',[App\Http\Controllers\Admin\PartnerController::class,'storePartnersPercentage'])->name('partners-percentage.save'); 
+        Route::get('partners/percentage/edit/{id}',[App\Http\Controllers\Admin\PartnerController::class,'editPartnersPercentage'])->name('partners-percentage.edit'); 
+        Route::post('partners/percentage/update',[App\Http\Controllers\Admin\PartnerController::class,'updatePartnersPercentage'])->name('partners-percentage.update'); 
+        Route::get('partners/percentage/delete/{id}',[App\Http\Controllers\Admin\PartnerController::class,'deletePartnersPercentage'])->name('partners-percentage.delete');
+        /** Partners Percentage Routes End  */
 
         /* coupons routes */
         Route::resource('coupons', CouponController::class);

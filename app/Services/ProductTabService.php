@@ -17,40 +17,26 @@ class ProductTabService
 {
 
 
-    public function step1(array $data): Product
-    {
-        Product::where('product_order', 1)->update(['product_order' => 2]);
+    public function step1(array $data)
+    {    
 
         $product = isset($data['product_id']) && $data['product_id']
             ? Product::findOrFail($data['product_id'])
-            : new Product();
-
+            : new Product(); 
         $product->product_type         = $data['product_type'];
         $product->main_category_id     = $data['main_category_id'];
         $product->main_sub_category_id = $data['main_sub_category_id'] ?? null;
         $product->main_child_category_id  = $data['main_child_cate_id'] ?? null;
-        $product->product_order  = 1;
+        $product->collection_ids          = $data['product_collection_id'] ?? null; 
 
         $product->save();
-
-        return $product;
-    }
-
-    public function step2(array $data)
-    {
-        $productId = $data['product_id'];
-
+        $productId = $product->id ;  
         \DB::transaction(function () use ($data, $productId) {
 
-            $incomingVariants = $data['variant'] ?? [];
-            $incomingVariantValues = $data['variant_values'] ?? [];
-
+            $incomingVariants = $data['variant'] ?? []; 
             $existingVariants = ProductVariant::where('product_id', $productId)->get()->keyBy('variant_id');
-
             $existingValues = ProductVariantValue::where('product_id', $productId)->get();
-
             $incomingVariantIds = collect($incomingVariants)->unique()->values();
-
             $incomingValueMap = collect();
 
             foreach ($incomingVariants as $i => $variantId) {
@@ -60,13 +46,12 @@ class ProductTabService
                 ]);
 
                 $incomingValueIds = collect($data['variant_values'][$i])->map(fn($v) => (int) $v)->unique()->values();
-
                 $incomingValueMap->push([
                     'variant_id' => $variantId,
                     'product_variant_id' => $variantModel->id,
                     'values' => $incomingValueIds
                 ]);
-
+          
                 foreach ($incomingValueIds as $valueId) {
                     $exists = $existingValues->firstWhere(function ($val) use ($variantModel, $valueId) {
                         return $val->product_variant_id == $variantModel->id && $val->variant_value_id == $valueId;
@@ -82,7 +67,6 @@ class ProductTabService
                 }
             }
 
-            // Now delete ProductVariantValues not in new input
             $validProductVariantIds = $incomingValueMap->pluck('product_variant_id')->toArray();
             $validValueCombos = $incomingValueMap->flatMap(function ($row) {
                 return $row['values']->map(fn($v) => $row['product_variant_id'] . '|' . $v);
@@ -149,6 +133,8 @@ class ProductTabService
                 ->whereNotIn('combination_id', $newJsonCombos)
                 ->delete();
             });
+
+        return $product;
     }
 
     private function cartesianProduct($arrays)
@@ -210,12 +196,12 @@ class ProductTabService
                     ? implode(',', $data['Product_id']) : '',
 
                 // Descriptions
-                'description' => $data['description'] ?? '',
-                'specification' => $data['specification'] ?? '',
-                'short_description' => $data['short_description'] ?? '',
-                'long_description' => $data['long_description'] ?? '',
-                'product_details' => $data['product_details'] ?? '',
-                'others' => $data['others'] ?? '',
+                'description' => @$data['description'] ?? '',
+                'specification' => @$data['specification'] ?? '',
+                'short_description' => @$data['short_description'] ?? '',
+                'long_description' => @$data['long_description'] ?? '',
+                'product_details' => @$data['product_details'] ?? '',
+                'others' => @$data['others'] ?? '',
 
                 // Pricing
                 'buying_price' => $buying_price,
@@ -248,6 +234,15 @@ class ProductTabService
                 'min_selling_units' => $data['min_selling_units'] ?? '',
                 'updated_by' => Auth::user()->id
             ];
+
+            $i = 1;
+            $j = 0;
+            foreach($data['content'] ?? [] as $sectionId){
+                $fieldName = 'content_'.$i;
+                $finalData[$fieldName] = $data['content'][$j] ?? '';
+                $i++;
+                $j++;
+            }
             $product->update($finalData);
 
             if(!isset($data['variant_name'])){
@@ -257,7 +252,6 @@ class ProductTabService
             }
             $this->handleAttributes($product, $data);
             $this->handleGraphics($product, $data);
-
             return $product;
         });
     }
@@ -299,36 +293,22 @@ class ProductTabService
     }
 
     protected function handleVariants(Product $product, array $data)
-    {
+    {   
         ProductVariantValue::where('product_id', $product->id)->update(['is_main' => 0]);
 
-        // Set selected main variant
         if (!empty($data['main_variant'])) {
             ProductVariantValue::where('product_id', $product->id)
                 ->where('variant_value_id', $data['main_variant'])
                 ->update(['is_main' => 1]);
         }
-
         $submittedCombinations = [];
-
         $totalCombinations = count($data['variant_name'] ?? []);
         for ($i = 0; $i < $totalCombinations; $i++) {
             $product_sku = strtolower(str_replace(' ', '', $data['sku']));
             $varient_sku = strtolower(str_replace(' ', '', $data['variant_sku'][$i]));
-            $varient_sku = strtolower(str_replace($data['sku'].'_', '', $varient_sku));
-            $sku         = $product_sku.'_'.$varient_sku;
-            
-            
+        
+            $sku         = $varient_sku; 
             $combo       = $data['combo'][$i] ?? '';
-            $comboArr    = explode('_',$combo);
-
-            if(isset($combo[0]) && $data['main_variant']==$comboArr[0]){
-                 $main_variant = $data['main_variant'];
-            } else{
-                 $main_variant = null;
-            } 
-            // $main_variant = $data['main_variant'];
-            
             $price       = $data['variant_price'][$i] ?? 0;
             $salePrice   = $data['variant_sale_price'][$i] ?? $price;
             $qty         = $data['variant_qty'][$i] ?? 0;
@@ -348,7 +328,6 @@ class ProductTabService
                
                 $existing->update([
                     'sku'           => $sku,
-                    'primary_variant_value_id' => $main_variant ?? null,
                     'selling_price' => $salePrice,
                     'price'         => $price,
                     'qty'           => $qty,
@@ -361,7 +340,6 @@ class ProductTabService
                 ProductVariantCombination::create([
                     'product_id'     => $product->id,
                     'sku'            => $sku,
-                    'primary_variant_value_id' => $main_variant ?? null,
                     'combination_id' => $encodedCombo,
                     'selling_price'  => $salePrice,
                     'price'          => $price,
@@ -373,7 +351,6 @@ class ProductTabService
             }
         }
 
-        // Deactivate old combinations not present in current form
         ProductVariantCombination::where('product_id', $product->id)
             ->whereNotIn('combination_id', $submittedCombinations)
             ->update(['status' => "0"]);
@@ -401,56 +378,86 @@ class ProductTabService
 
     protected function handleGraphics(Product $product, array $data)
     {
-        $folder_path = strtoupper(date('M') . date('Y')) . "/";
+        $folder_path = strtoupper(date('M') . date('Y')) . "/"; 
         $imagePath = config('constant.PRODUCT_IMAGE_ROOT_PATH').$folder_path;
-
         foreach ($data['variant_images'] ?? [] as $primaryId => $files) {
-            ProductGraphics::where('variant_id', $primaryId)->where('product_id', $product->id)->update(['is_front' => 0,'is_back' => 0,'is_variant_icon' => 0 ]);
+            ProductGraphics::where('variant_id', $primaryId)
+                ->where('product_id', $product->id)
+                ->update([
+                    'is_front'        => 0,
+                    'is_back'         => 0,
+                    'is_variant_icon' => 0
+                ]);
+                $frontValue = $data['front_image'][$primaryId] ?? null;
+                $backValue  = $data['back_image'][$primaryId] ?? null;
+                $iconValue  = $data['variant_icon'][$primaryId] ?? null;
+                $frontIndex = $frontValue? (int) explode('-', $frontValue)[1]: null;
+                $backIndex = $backValue? (int) explode('-', $backValue)[1]: null;
+                $iconIndex = $iconValue? (int) explode('-', $iconValue)[1]: null;
+                foreach ($files as $index => $file) {
+                    if (!$file || !$file->isValid()) {
+                        continue;
+                    }
 
-            foreach ($files as $index => $file) {
-                if (!$file || !$file->isValid()) {
-                    continue;
-                }
-
-                $name = uniqid("variant_{$primaryId}_") . '.' . $file->getClientOriginalExtension();
-                // Ensure directory exists
+                $name = uniqid("variant_{$primaryId}_") . '.webp';
                 if (!file_exists($imagePath)) {
                     mkdir($imagePath, 0755, true);
                 }
-                $file->move($imagePath, $name);
+                $sourcePath = $file->getPathname();
+                $extension = strtolower($file->getClientOriginalExtension());
 
+                switch ($extension) {
+
+                    case 'jpg':
+                    case 'jpeg':
+                        $sourceImage = imagecreatefromjpeg($sourcePath);
+                        break;
+
+                    case 'png':
+                        $sourceImage = imagecreatefrompng($sourcePath);
+
+                        // Preserve transparency
+                        imagepalettetotruecolor($sourceImage);
+                        imagealphablending($sourceImage, false);
+                        imagesavealpha($sourceImage, true);
+                        break;
+
+                    case 'gif':
+                        $sourceImage = imagecreatefromgif($sourcePath);
+
+                        // Preserve transparency
+                        imagepalettetotruecolor($sourceImage);
+                        imagealphablending($sourceImage, false);
+                        imagesavealpha($sourceImage, true);
+                        break;
+
+                    case 'webp':
+                        $sourceImage = imagecreatefromwebp($sourcePath);
+                        break;
+
+                    default:
+                        continue 2;
+                }
+
+                if (!$sourceImage) {
+                    continue;
+                }
+
+                imagewebp($sourceImage,$imagePath . DIRECTORY_SEPARATOR . $name,85);
+                imagedestroy($sourceImage);
                 ProductGraphics::create([
-                    'product_id'   => $product->id,
-                    'variant_id'   => $primaryId, // IN case of simple product product id = varient id
-                    'product_type' => 'variant_group',
-                    'graphic_type' => "image",
-                    'graphic'      => $folder_path.$name,
-                    'status'       => 1,
-                    'is_front'     => isset($data['front_image'][$primaryId]) && $data['front_image'][$primaryId] == "{$primaryId}-{$index}" ? 1 : 0,
-                    'is_back'      => isset($data['back_image'][$primaryId]) && $data['back_image'][$primaryId] == "{$primaryId}-{$index}" ? 1 : 0,
-                    'is_variant_icon' => isset($data['variant_icon'][$primaryId]) && $data['variant_icon'][$primaryId] == "{$primaryId}-{$index}" ? 1 : 0,
+                    'product_id'       => $product->id,
+                    'variant_id'       => $primaryId,
+                    'product_type'     => 'variant_group',
+                    'graphic_type'     => 'image',
+                    'graphic'          => $folder_path . $name,
+                    'status'           => 1,
+                    'is_front' => ((int) $index === $frontIndex) ? 1 : 0,
+                    'is_back' => ((int) $index === $backIndex) ? 1 : 0,
+                    'is_variant_icon' => ((int) $index === $iconIndex) ? 1 : 0,
                 ]);
             }
         }
-
-        /* foreach ($data['variant_video'] ?? [] as $primaryId => $file) {
-            if ($file->isValid()) {
-                $name = uniqid('variant_video_' . $primaryId . '_') . '.' . $file->getClientOriginalExtension();
-                $file->move($imagePath, $name);
-
-                ProductGraphics::create([
-                    'product_id' => $product->id,
-                    'variant_id' => $primaryId,
-                    'product_type' => 'variant_group',
-                    'graphic_type' => 'video',
-                    'graphic' => $name,
-                    'status' => 1,
-                    'is_front' => 0,
-                    'is_back' => 0,
-                    'is_variant_icon' => 0,
-                ]);
-            }
-        } */
 
         foreach ($data['variant_video'] ?? [] as $primaryId => $file) {
             if ($file->isValid()) {
@@ -477,27 +484,6 @@ class ProductTabService
         }
 
     }
-
-    // public function updateFrontBackVariantImage($variantId, $imgId, $type = 'front'){
-    //     $isExistImg = ProductGraphics::where('variant_id',$variantId)->where('id',$imgId)->first();
-    //     $return = false;
-    //     if(!empty($isExistImg)){
-    //         if($type == 'front') {
-    //             ProductGraphics::where('variant_id',$variantId)->where('id',$imgId)->update(['is_front'=>0]);
-    //             $isExistImg->update(['is_front'=>1]);
-    //             $return = true;
-    //         } else if($type == 'back') {
-    //             ProductGraphics::where('variant_id',$variantId)->where('id',$imgId)->update(['is_back'=>0]);
-    //             $isExistImg->update(['is_back'=>1]);
-    //             $return = true;
-    //         } else if($type == 'icon') {
-    //             ProductGraphics::where('variant_id',$variantId)->where('id',$imgId)->update(['is_variant_icon'=>0]);
-    //             $isExistImg->update(['is_variant_icon'=>1]);
-    //             $return = true;
-    //         }
-    //     }
-    //     return $return;
-    // }
 
     public function updateFrontBackVariantImage( $variantId, $imgId, $type = 'front', $productid)
     {

@@ -24,7 +24,7 @@ class RoleController extends Controller
     public function index(): View
     {
         return view('admin.roles.index', [
-            'roles' => Role::WhereNotIn('id',array('3','5'))->orderBy('id','DESC')->get()
+            'roles' => Role::WhereNotIn('id',array('3'))->orderBy('id','DESC')->get()
         ]);  // remove customer and subscriber from list
     }
 

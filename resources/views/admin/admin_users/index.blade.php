@@ -205,7 +205,7 @@
                     </table>
                 </div>
 
-                @if ($results->isNotEmpty() && $totalResults > Config('Reading.records_per_page'))
+                {{-- @if ($results->isNotEmpty() && $totalResults > Config('Reading.records_per_page'))
                     <div class="my-3" style="display: flex; justify-content: center;">
                         <button class="btn btn-primary-light btn-border-down" fdprocessedid="l5zhli" id="load-more"
                             data-offset="{{ Config('Reading.records_per_page') }}" data-default-offset="0"
@@ -225,7 +225,7 @@
                             <span class="loading"><i class="ri-refresh-line fs-16"></i></span>
                         </button>
                     </div>
-                @endif
+                @endif --}}
 
             </div>
         </div>

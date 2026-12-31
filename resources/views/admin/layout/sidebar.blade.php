@@ -8,9 +8,6 @@
         <img src="{{ env('WEBSITE_URL').'uploads/settings/'.@$logo->value }}" alt="logo" class="desktop-dark">
     </a>
 </div>
-<!-- End::main-sidebar-header -->
-
-<!-- Start::main-sidebar -->
 <div class="main-sidebar" id="sidebar-scroll">
     <?php
     $segment2 = Request()->segment(1);
@@ -25,7 +22,7 @@
                 <path d="M13.293 6.293 7.586 12l5.707 5.707 1.414-1.414L10.414 12l4.293-4.293z"></path>
             </svg>
         </div>
-        @if (Auth::user()->user_role_id == 4 && 0)
+        @if (Auth::user()->user_role_id == 5 )
             <ul class="main-menu">
                 <li class="slide">
                     <a href="{{ route('admin-partners.show', base64_encode(Auth::user()->id)) }}"
@@ -40,10 +37,29 @@
                             class=""></i>
                     </a>
                 </li>
+                <li class="slide">
+                    <a href="{{ url('/coupons') }}" class="side-menu__item">
+                        <i class="bx bx-user side-menu__icon"></i><span class="menu-text">Coupon</span>
+                    </a>
+                </li>
+                <li class="slide">
+                    <a href="{{ route("admin-partners.index") }}" class="side-menu__item">
+                        <i class="bx bx-user side-menu__icon"></i><span class="menu-text">Partner Management</span>
+                    </a>
+                </li>
+                <li class="slide">
+                    <a href="{{ route('admin-plans.index') }}" class="side-menu__item">
+                        <i class="bx bx-user side-menu__icon"></i><span class="menu-text">Plan</span>
+                    </a>
+                </li>
+                 <li class="slide">
+                    <a href="{{ route('admin-admin_users.index') }}" class="side-menu__item">
+                        <i class="bx bx-user side-menu__icon"></i><span class="menu-text">User</span>
+                    </a>
+                </li>
         @else
             <?php
-            $menus = getMenusFromAcl(); //Session()->get('acls');
-            
+            $menus = getMenusFromAcl();
             echo sideBarNavigationNew($menus);
             ?>
         @endif

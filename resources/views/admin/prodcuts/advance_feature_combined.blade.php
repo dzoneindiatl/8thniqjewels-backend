@@ -1,6 +1,3 @@
-<!-- ===========================
-| Edit Variant Modal Section |
-=========================== -->
 <?php
    $images = \App\Models\ProductGraphics::where('product_id', $product->id)->where('variant_id',$product->id)->where('graphic_type','image')->get();
    $videos = \App\Models\ProductGraphics::where('product_id', $product->id)->where('variant_id',$product->id)->where('graphic_type','video')->get();
@@ -310,7 +307,6 @@
                     <div id="collapseRelated" class="accordion-collapse collapse" data-bs-parent="#productAccordion">
                         <div class="accordion-body">
                             <div class="row">
-                                {{-- Category --}}
                                 <div class="col-4">
                                     <div class="mb-3">
                                         <label for="categorys_id" class="form-label">Category</label>
@@ -603,6 +599,38 @@
                     </div>    
                 </div>
                 @endif
+                <div class="row mt-3">
+                    <h3><u>Seo Feature</u></h3>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="meta_title">Meta Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="meta_title" id="meta_title" value="{{$product->meta_title}}" />
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="meta_keywords">Meta Keywords</label>
+                            <input type="text" class="form-control" name="meta_keywords" id="meta_keywords" value="{{$product->meta_keywords}}"  />
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="meta_description">Meta Description </label>
+                            <textarea class="form-control" name="meta_description" id="meta_description" cols="30" rows="3">{{$product->meta_description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label for="seo_content">Web SEO Content </label>
+                            <textarea class="form-control" name="seo_content" id="seo_content" cols="30" rows="3">{{$product->seo_content }}</textarea>
+                        </div>
+                    </div>
+                </div>
             </div>
             
 
@@ -614,9 +642,9 @@
                     $previousStep = 'step2';
                 }
                 ?>
-                <button type="button" class="btn btn-primary prevBtn" onclick="onclickPrevious('<?php echo $previousStep; ?>')">Preview</button>
-                <button type="button" id="next" class="btn btn-primary nextBtn">Save & Continue</button>
-                <button type="button" id="finish" class="btn btn-primary nextBtn">Finish</button>
+                  <button type="button" class="btn btn-primary prevBtn btn-lg" onclick="onclickPrevious('step1')">Previous</button>
+                <button type="button" id="finish" class="btn btn-primary nextBtn btn-lg">Save</button>
+                {{-- <button type="button" id="finish" class="btn btn-primary nextBtn">Finish</button> --}}
             </div>
         </div>
 
@@ -813,9 +841,9 @@
             </div>
             <hr> -->
 
-            @php
+            {{-- @php
                 $selectedTags = explode(',', $product->product_tags ?? '');
-            @endphp
+            @endphp --}}
             <!-- <div class="card-body">
                 <div class="row">
                     <div class="col">
@@ -823,12 +851,12 @@
                             <label for="tags"> </label>
                             <select class="form-control product_select2" name="product_tags[]" id="tags"
                                 multiple>
-                                @foreach ($tags as $key => $tag)
+                                {{-- @foreach ($tags as $key => $tag)
                                     <option value="{{ $key }}"
                                         {{ in_array($key, $selectedTags) ? 'selected' : '' }}>
                                         {{ $tag }}
                                     </option>
-                                @endforeach
+                                @endforeach --}}
                             </select>
                         </div>
                     </div>
@@ -869,6 +897,15 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
 
+<script>
+    window.CKEDITOR_BASEPATH = "{{ asset('assets/js/ckeditor/') }}/";
+</script>
+<script src="{{ asset('assets/js/ckeditor/ckeditor.js') }}"></script>
+<script>
+    CKEDITOR.replace('seo_content');
+    CKEDITOR.replace('meta_description');
+    CKEDITOR.replace('short_description'); 
+</script>
 
 <script>
     var getAttributesValues = "{{ route('admin-product-attribute-values') }}";
@@ -934,11 +971,11 @@
     $(document).ready(function() {
 
         // Active step 3 linktab &  stepdiv 
-        $(".tab-pane").removeClass("active");
-        $("#tab3").addClass("active");
+        // $(".tab-pane").removeClass("active");
+        // $("#tab3").addClass("active");
 
-        $(".nav-link").removeClass("active");
-        $('#step3').addClass("active");
+        // $(".nav-link").removeClass("active");
+        // $('#step3').addClass("active");
 
         $('#productForm').validate({
             errorClass: 'is-invalid',
@@ -966,7 +1003,7 @@
             }
             const form = $('#productForm');
 
-            if (form.valid()) {
+            // if (form.valid()) {
                 const formData = new FormData(form[0]);
 
                 $.ajax({
@@ -976,8 +1013,7 @@
                     contentType: false,
                     processData: false,
                     headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr(
-                            'content') // CSRF token
+                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') 
                     },
                     beforeSend: function() {
                         $btn.prop('disabled', true).html(`
@@ -985,27 +1021,20 @@
                             Processing...
                         `);
                     },
-                    success: function(res) {
-                        if(!res.success){
-                            Swal.fire({ icon: 'error', title: 'Validation Error', text: res.message });
-                            $btn.prop('disabled', false).html(originalHtml);
+                    success: function(response) {
+                        if(!response.success){
+                            Swal.fire({ icon: 'error', title: 'Validation Error', text: response.message });
                             return false;
                         } else {
                             if(nextBtnId=='finish'){
                                 window.location.href = "{{ route('admin-product-list') }}";
                                 return false;
                             }
-                            if (res.success && res.step==2) {
-                                $('#tab2').html(res.varient);
-                            } else if (res.success && res.step==3) {
-                                $('#tab3').html(res.mainView);
-                            } else if (res.success && res.step==4) {
-                                $('#tab4').html(res.seoView);
-                            } else {
-                                alert(res.message || "Something went wrong");
-                            }
+                            $('#tab2').html("");
+                            $('#formTabs .nav-link').removeClass('active');
+                            $('#formTabs .nav-link[data-tab="tab4"]').addClass('active');
+                            $('#tab2').html(response.seoView);
                         }
-                        $btn.prop('disabled', false).html(originalHtml);
                     },
                     error: function(xhr) {
                         if (xhr.status === 422) {
@@ -1061,7 +1090,7 @@
                     // $btn.prop('disabled', false).html(originalHtml);
 
                 });
-            }
+            // }
         });
     });
 
@@ -1081,46 +1110,46 @@
     });
 
 
-    // function onclickPrevious(value) {
-    //     const $btn = $('.prevBtn');
-    //     const originalHtml = $btn.html();
-    //     const formData = new FormData();
-    //     formData.append('product_id', $('#product_id').val());
-    //     formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
-    //     formData.append('step', "step2");
+    function onclickPrevious(value) {
+        const $btn = $('.prevBtn');
+        const originalHtml = $btn.html();
+        const formData = new FormData();
+        formData.append('product_id', $('#product_id').val());
+        formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
+        formData.append('step', "step2");
 
-    //     $.ajax({
-    //         url: "{{ route('admin-product-previousStep') }}",
-    //         type: "POST",
-    //         data: formData,
-    //         contentType: false,
-    //         processData: false,
-    //         beforeSend: function() {
-    //             $btn.prop('disabled', true).html(`
-    //             <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-    //             Processing...
-    //         `);
-    //         },
-    //         success: res => {
-    //             if (res.success) {
-    //                 $('#formTabs .nav-link').removeClass('active');
-    //                 $('#formTabs .nav-link[data-tab="tab2"]').addClass('active');
-    //                 $('#tab2').html("").html(res.mainView);
-    //             } else {
-    //                 alert(res.message || 'Something went wrong.');
-    //             }
+        $.ajax({
+            url: "{{ route('admin-product-previousStep') }}",
+            type: "POST",
+            data: formData,
+            contentType: false,
+            processData: false,
+            beforeSend: function() {
+                $btn.prop('disabled', true).html(`
+                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                Processing...
+            `);
+            },
+            success: res => {
+                if (res.success) {
+                    $('#formTabs .nav-link').removeClass('active');
+                    $('#formTabs .nav-link[data-tab="tab2"]').addClass('active');
+                    $('#tab2').html("").html(res.mainView);
+                } else {
+                    alert(res.message || 'Something went wrong.');
+                }
 
 
-    //         },
-    //         error: xhr => {
-    //             const msg = xhr.status === 422 ?
-    //                 Object.values(xhr.responseJSON.errors).map(e => e[0]).join('\n') :
-    //                 'Server error';
-    //             alert(msg);
-    //         },
-    //         complete: function() {
-    //             $btn.prop('disabled', false).html(originalHtml);
-    //         }
-    //     });
-    // }
+            },
+            error: xhr => {
+                const msg = xhr.status === 422 ?
+                    Object.values(xhr.responseJSON.errors).map(e => e[0]).join('\n') :
+                    'Server error';
+                alert(msg);
+            },
+            complete: function() {
+                $btn.prop('disabled', false).html(originalHtml);
+            }
+        });
+    }
 </script>
