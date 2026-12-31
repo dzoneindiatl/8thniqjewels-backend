@@ -284,15 +284,19 @@
     <script src="{{ asset('assets/js/sweet-alerts.js') }}"></script>
 
     <script>
+        var loginHistoryUrl = @json(route('admin-admin_users.loginhistory', [], false));
+
         $(document).on('click', '.userHistoryPopupBtn', function () {
         var user_id = $(this).attr('data-id');
     
         if (user_id) {
             $.ajax({
-                type : 'POST',
-                url : "<?php echo route('admin-admin_users.loginhistory'); ?>",
+                type: 'POST',
+                url: loginHistoryUrl,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
                 data: {
-                    _token: $('meta[name="csrf-token"]').attr('content'),
                     user_id: user_id,
                 },
                 success: function (response) {

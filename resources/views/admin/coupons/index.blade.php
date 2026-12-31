@@ -123,6 +123,7 @@
                             <th class="sortable" data-column="user_type">User type<i class="sort-icon ri-sort-asc"></i>
                             </th>
 
+                            <th>Created By</th>
                             <th class="sortable" data-column="end_date">Date <i class="sort-icon ri-sort-asc"></i></th>
                             <th class="sortable" data-column="is_active">Status <i class="sort-icon ri-sort-asc"></i>
                             </th>
@@ -145,7 +146,7 @@
                             @include('admin.coupons.load_more_data', ['results' => $results])
                         @else
                             <tr>
-                                <td colspan="8" style="text-align: center;">No results found.</td>
+                                <td colspan="11" style="text-align: center;">No results found.</td>
                             </tr>
                         @endif
                     </tbody>

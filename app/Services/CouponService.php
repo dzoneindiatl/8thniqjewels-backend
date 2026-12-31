@@ -22,6 +22,10 @@ class CouponService
                 ? Coupon::findOrFail($data['coupon_id']) // update
                 : new Coupon(); // create
 
+            if (!$coupon->exists) {
+                $coupon->created_by = Auth::id();
+            }
+
             // Fill common fields
             $coupon->name              = $data['name'];
             $coupon->coupon_code       = $data['coupon_code'];

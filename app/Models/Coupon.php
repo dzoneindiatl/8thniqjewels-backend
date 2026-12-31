@@ -17,6 +17,11 @@ class Coupon extends Model
         return $this->belongsToMany(User::class, 'coupon_user');
     }
 
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function couponUses()
     {
         return $this->hasMany(CouponUse::class);

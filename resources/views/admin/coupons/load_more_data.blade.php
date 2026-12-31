@@ -29,6 +29,7 @@
             <td>
                 {{ $result->user_type ? ucfirst($result->user_type) . ' User' : 'N/A' }}
             </td>
+            <td>{{ $result->creator?->name ?? 'N/A' }}</td>
             {{-- ----------User Type---------------------- --}}
             <td>
                 @if (!empty($result->start_date) || !empty($result->end_date))

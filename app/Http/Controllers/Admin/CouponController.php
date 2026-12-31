@@ -52,7 +52,7 @@ class CouponController extends Controller
 
     public function index(Request $request)
     {
-        $DB = Coupon::query()->with(['couponUses']);
+        $DB = Coupon::query()->with(['couponUses', 'creator:id,name']);
         $sortBy = $request->input('sortBy') ? $request->input('sortBy') : 'coupons.created_at';
         $order = $request->input('order') ? $request->input('order') : 'desc';
         $offset = !empty($request->input('offset')) ? $request->input('offset') : 0;
